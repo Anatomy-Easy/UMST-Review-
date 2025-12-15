@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Anatomy & Embryology Flashcards (With Navigation)</title>
+  <style>
+    /* --- Base --- */
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f4f7f9;
+      color: #333;
+      margin: 0;
+
+      /* Prevent bottom UI overlap on small screens / iOS browser chrome */
+      padding: 20px 20px max(80px, env(safe-area-inset-bottom));
+
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+
+      min-height: 100vh;
+    }
+
+    h1 {
+      color: #0056b3;
+      margin: 0 0 18px 0;
+      text-align: center;
+    }
+
+    /* --- Controls --- */
+    .controls {
+      margin-bottom: 16px;
+      padding: 12px 14px;
+      background-color: #fff;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      max-width: 560px;
+    }
+
+    label { font-weight: 600; }
+
+    #topicSelect {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #cfd6de;
+      background: #fff;
+      min-width: 200px;
+    }
+
+    #cardCounter {
+      font-weight: 600;
+      color: #0f172a;
+      min-width: 120px;
+      text-align: center;
+    }
+
+    /* --- Card Layout Fixes --- */
+    .card-container {
+      perspective: 1000px;
+      width: 100%;
+      max-width: 560px;
+
+      /* KEY FIX:
+         Use min-height instead of fixed height so content/layout never overlaps nav. */
+      min-height: 320px;
+
+      /* Explicit spacing so the button area never gets visually overlapped */
+      margin-bottom: 22px;
+    }
+
+    .flashcard {
+      width: 100%;
+      height: 100%;
+      min-height: 320px; /* keeps a stable card presence */
+      position: relative;
+
+      transform-style: preserve-3d;
+      transition: transform 0.6s;
+      cursor: pointer;
+    }
+
+    .flashcard.flipped { transform: rotateY(180deg); }
+
+    .card-face {
+      position: absolute;
+      inset: 0; /* replaces width/height:100% with safer positioning */
+      backface-visibility: hidden;
+      border-radius: 14px;
+      box-shadow: 0 10px 18px rgba(0,0,0,0.16);
+      padding: 24px;
+
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+
+      text-align: center;
+      font-size: 1.15em;
+
+      /* Long text handling */
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .front {
+      background-color: #e9f5ff;
+      color: #0056b3;
+      border: 3px solid #0056b3;
+    }
+
+    .back {
+      background-color: #4CAF50;
+      color: #fff;
+      border: 3px solid #388E3C;
+      transform: rotateY(180deg);
+    }
+
+    .card-face p {
+      font-weight: 700;
+      margin: 0;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+
+    /* --- Action Buttons --- */
+    .action-buttons {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+
+      /* Now that the card has margin-bottom, this can be smaller and reliable */
+      margin-top: 6px;
+      margin-bottom: 10px;
+    }
+
+    button {
+      padding: 11px 18px;
+      font-size: 1em;
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      transition: background-color 0.2s, transform 0.05s;
+      user-select: none;
+    }
+
+    button:active { transform: translateY(1px); }
+
+    #prevButton {
+      background-color: #6c757d;
+      color: #fff;
+      min-width: 130px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+
+    #prevButton:hover { background-color: #5a6268; }
+
+    #prevButton:disabled {
+      background-color: #c8ccd0;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    #nextButton {
+      background-color: #0056b3;
+      color: #fff;
+      min-width: 130px;
+      box-shadow: 0 6px 12px rgba(0,0,0,0.12);
+    }
+
+    #nextButton:hover { background-color: #004085; }
+
+    #nextButton:disabled {
+      background-color: #9aa9bb;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    /* --- Mobile adjustments --- */
+    @media (max-width: 520px) {
+      body { padding: 16px 14px max(88px, env(safe-area-inset-bottom)); }
+      .controls { padding: 12px; }
+      #topicSelect { min-width: 100%; }
+      .card-container,
+      .flashcard { min-height: 340px; } /* a bit more room for long Q/A on phones */
+      .card-face { padding: 20px; font-size: 1.05em; }
+      .action-buttons {
+        flex-direction: row;
+        gap: 8px;
+      }
+      #prevButton, #nextButton { 
+        width: 48%;
+        min-width: auto;
+      }
+    }
+    
+    /* Very small screens */
+    @media (max-width: 360px) {
+      .action-buttons {
+        flex-direction: column;
+        gap: 8px;
+      }
+      #prevButton, #nextButton { 
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <h1>Anatomy Flashcard Review</h1>
+
+  <div class="controls">
+    <label for="topicSelect">Select Topic:</label>
+    <select id="topicSelect" onchange="loadTopic()"></select>
+    <span id="cardCounter"></span>
+  </div>
+
+  <div class="card-container">
+    <div class="flashcard" id="flashcard" onclick="flipCard()">
+      <div class="card-face front">
+        <p id="cardQuestion">Select a topic to begin.</p>
+      </div>
+      <div class="card-face back">
+        <p id="cardAnswer">Answer will appear here.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="action-buttons">
+    <button id="prevButton" onclick="changeCard(-1)" disabled>Previous Card</button>
+    <button id="nextButton" onclick="changeCard(1)" disabled>Next Card</button>
+  </div>
+
+  <script>
+    // --- JAVASCRIPT for Logic ---
+
+    const allCards = [
+      /* ===== Embryology (Updated) ===== */
+      { topic:"Embryology", q:"What is  the Embryological Defect Leading to Tracheoesophageal Fistula", a:"The tracheoesophageal septum" },
+      { topic:"Embryology", q:"The synovial membrane of a developing joint is derived from which mesodermal layer?", 
+      a:"Somatic (parietal) layer of the lateral plate mesoderm" },
+      { topic:"Embryology", q:"Spina bifida occulta results from the failed embryonic fusion of which specific structure?", a:"Vertebral arch (Sclerotome derivatives)" },
+      { topic:"Embryology", q:"The entire skeletal system (except for some skull bones) is primarily derived from which germ layer?", a:"Mesoderm (Paraxial and Lateral Plate)" },
+      { topic:"Embryology", q:"A 26-week fetal lung showing a few terminal sacs and highly vascular septa indicates which stage of lung development?", a:"Canalicular stage" },
+      { topic:"Embryology", q:"What limb defect is characterized by short, poorly formed, or absent proximal segments, resulting in hands/feet near the trunk?", a:"Phocomelia" },
+      { topic:"Embryology", q:"The epithelium lining the trachea, bronchi, and alveoli arises from which germ layer?", a:"Endoderm" },
+      { topic:"Embryology", q:"At approximately what gestational age does sufficient pulmonary surfactant production typically begin?", a:"20–22 weeks" },
+      { topic:"Embryology", q:"A newborn with immediate choking and an NG tube that cannot pass suggests an error in the formation of which structure?", a:"Tracheoesophageal septum (Foregut partitioning)" },
+      { topic:"Embryology", q:"In Potter Sequence (due to Oligohydramnios), what is the mechanism leading to fatal pulmonary hypoplasia?", a:"Amniotic fluid deficiency causes fetal thoracic compression, restricting lung growth" },
+      { topic:"Embryology", q:"The muscular, skeletal, and cardiovascular systems (including blood cells) arise from which primary germ layer?", a:"Mesoderm" },
+      { topic:"Embryology", q:"Flat skull bones and the mandible form directly from mesenchyme via which type of bone development?", a:"Intramembranous ossification" },
+      { topic:"Embryology", q:"The vertebral column (vertebrae and ribs) is derived from the medial portion of the somite, known as the:", a:"Sclerotome" },
+      { topic:"Embryology", q:"What term describes the complete absence of one or more limbs at birth?", a:"Amelia" },
+      { topic:"Embryology", q:"Myelomeningocele (a severe form of spina bifida) is caused by the failure of which specific embryonic structure to close?", a:"Caudal neuropore" },
+
+      /* ===== Histology (Updated) ===== */
+      { topic:"Histology", q:"Chronic smoking causes which epithelial transformation in the respiratory bronchi to restore structural resilience?", a:"Squamous metaplasia (of pseudostratified ciliated columnar to stratified squamous)" },
+      { topic:"Histology", q:"Which model of liver function emphasizes bile drainage, being centered on a portal tract?", a:"Portal lobule" },
+      { topic:"Histology", q:"Which epithelium in the gallbladder is specialized for water and electrolyte transport?", a:"Simple columnar epithelium" },
+      { topic:"Histology", q:"The autonomic input that works synergistically with CCK to promote gallbladder contraction is the:", a:"Parasympathetic stimulation via the Vagus nerve" },
+      { topic:"Histology", q:"Painful swelling near the mandibular angles following a viral infection suggests inflammation of which salivary gland?", a:"Parotid gland" },
+      { topic:"Histology", q:"Which component of saliva actively breaks down bacterial cell walls to provide antimicrobial protection?", a:"Lysozyme" },
+      { topic:"Histology", q:"The exocrine (enzyme-producing) portion of the pancreas is primarily organized into secretory units called:", a:"Serous acini" },
+      { topic:"Histology", q:"In the exocrine pancreas, which ducts are the smallest and drain the acini directly?", a:"Intercalated ducts" },
+      { topic:"Histology", q:"Which anatomical structure defines the center of the classic hepatic lobule model?", a:"Central vein" },
+      { topic:"Histology", q:"Which non-parenchymal cell type in the liver is the main storage site for Vitamin A?", a:"Hepatic stellate (Ito) cell" },
+      { topic:"Histology", q:"Acute airflow limitation in asthma is primarily caused by contraction of which tissue?", a:"Bronchiolar smooth muscle" },
+      { topic:"Histology", q:"Respiratory Distress Syndrome in preterm neonates is caused by the functional deficiency of which alveolar cell product?", a:"Type II pneumocytes (Surfactant deficiency)" },
+      { topic:"Histology", q:"During acute inflammation, which specific microvasculature segment is the primary site of leukocyte rolling and emigration?", a:"Postcapillary venules" },
+      { topic:"Histology", q:"In severe hemorrhage, the venous system helps maintain central pressure by acting functionally as a:", a:"Blood reservoir (containing ~70% of total volume)" },
+      { topic:"Histology", q:"Which type of blood vessel features a thick muscular layer and is the main site for controlling systemic peripheral resistance?", a:"Arterioles (Muscular Arteries)" },
+
+      /* ===== Neuroanatomy (Updated) ===== */
+      { topic:"Neuroanatomy", q:"The terminal, cone-shaped end of the spinal cord proper is anatomically named the:", a:"Conus medullaris" },
+      { topic:"Neuroanatomy", q:"The neuron whose axon directly synapses onto skeletal muscle fibers (in the anterior horn) is the:", a:"Lower motor neuron (LMN)" },
+      { topic:"Neuroanatomy", q:"The anatomical location of the primary motor cortex (M1) is the:", a:"Precentral gyrus" },
+      { topic:"Neuroanatomy", q:"What is the overall functional role of the descending tracts (e.g., corticospinal tract)?", a:"Transmit voluntary and involuntary motor commands from the brain to the spinal cord" },
+      { topic:"Neuroanatomy", q:"A lesion in Wernicke's area (superior temporal gyrus) results in which key deficit?", a:"Impaired auditory and language comprehension" },
+      { topic:"Neuroanatomy", q:"Which brain region is considered the highest, most abstract level of motor control and planning?", a:"Motor cortex" },
+      { topic:"Neuroanatomy", q:"The primary function of the premotor cortex (lateral area) is to prepare and plan:", a:"Complex, coordinated movements and posture" },
+      { topic:"Neuroanatomy", q:"The Supplementary Motor Area (SMA - medial area) contributes significantly to which aspect of skilled actions?", a:"Postural fixation and orientation (especially bilateral coordination)" },
+      { topic:"Neuroanatomy", q:"Upper motor neurons (UMNs) are defined as CNS neurons whose cell bodies lie in the cortex or brainstem and whose axons forms the:", a:"Descending motor tracts" },
+      { topic:"Neuroanatomy", q:"Ascending sensory pathways, such as the spinothalamic and dorsal column-medial lemniscus, typically require how many neurons from receptor to cortex?", a:"Three neurons (1st order, 2nd order, 3rd order)" }
+    ];
+
+    let currentCards = [];
+    let currentIndex = 0;
+
+    const topicSelect = document.getElementById('topicSelect');
+    const cardQuestion = document.getElementById('cardQuestion');
+    const cardAnswer = document.getElementById('cardAnswer');
+    const flashcard = document.getElementById('flashcard');
+    const cardCounter = document.getElementById('cardCounter');
+    const prevButton = document.getElementById('prevButton');
+    const nextButton = document.getElementById('nextButton');
+
+    // 1. Populate Topics
+    function populateTopics() {
+      const topics = [...new Set(allCards.map(card => card.topic))];
+
+      // Add a default placeholder option
+      const defaultOption = document.createElement('option');
+      defaultOption.value = "";
+      defaultOption.textContent = "--- Select Topic ---";
+      defaultOption.selected = true;
+      defaultOption.disabled = true;
+      topicSelect.appendChild(defaultOption);
+
+      topics.forEach(topic => {
+        const option = document.createElement('option');
+        option.value = topic;
+        option.textContent = topic;
+        topicSelect.appendChild(option);
+      });
+    }
+
+    // 2. Load Selected Topic
+    function loadTopic() {
+      const selectedTopic = topicSelect.value;
+      currentCards = allCards.filter(card => card.topic === selectedTopic);
+      currentIndex = 0;
+      updateCardDisplay();
+      updateButtonStates();
+    }
+
+    // 3. Update Card Content and UI
+    function updateCardDisplay() {
+      if (currentCards.length === 0) {
+        cardQuestion.textContent = "Select a topic to begin.";
+        cardAnswer.textContent = "";
+        cardCounter.textContent = "";
+        updateButtonStates();
+        return;
+      }
+
+      const card = currentCards[currentIndex];
+      cardQuestion.textContent = card.q;
+      cardAnswer.textContent = card.a;
+
+      // Ensure card is flipped to the question side
+      flashcard.classList.remove('flipped');
+
+      // Update counter
+      cardCounter.textContent = `Card ${currentIndex + 1} of ${currentCards.length}`;
+
+      updateButtonStates();
+    }
+
+    // 4. Update button states (enabled/disabled)
+    function updateButtonStates() {
+      // Disable previous button if on first card or no cards
+      prevButton.disabled = currentCards.length === 0 || currentIndex === 0;
+      
+      // Disable next button if on last card or no cards
+      nextButton.disabled = currentCards.length === 0 || currentIndex === currentCards.length - 1;
+    }
+
+    // 5. Navigation (Previous/Next Card)
+    function changeCard(step) {
+      const newIndex = currentIndex + step;
+      
+      // Check bounds
+      if (newIndex >= 0 && newIndex < currentCards.length) {
+        currentIndex = newIndex;
+        updateCardDisplay();
+      }
+    }
+
+    // 6. Flip Card
+    function flipCard() {
+      if (currentCards.length > 0) {
+        flashcard.classList.toggle('flipped');
+      }
+    }
+
+    // Initialize on page load
+    document.addEventListener('DOMContentLoaded', populateTopics);
+  </script>
+</body>
+</html>
